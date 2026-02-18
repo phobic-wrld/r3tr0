@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1043744812252",
+    "project_id": "e-shop-57c9a",
+    "storage_bucket": "e-shop-57c9a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1043744812252:android:e810b8686f7b161e42d819",
+        "android_client_info": {
+          "package_name": "com.example.retro_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCURa931-H_Xn-cFn7HAuMide2wicRQ3nM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

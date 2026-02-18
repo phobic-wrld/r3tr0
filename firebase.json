@@ -1,0 +1,28 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "e-shop-57c9a",
+          "appId": "1:1043744812252:android:e810b8686f7b161e42d819",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "e-shop-57c9a",
+          "configurations": {
+            "android": "1:1043744812252:android:e810b8686f7b161e42d819",
+            "ios": "1:1043744812252:ios:da9ab64905ba6e7c42d819",
+            "macos": "1:1043744812252:ios:da9ab64905ba6e7c42d819",
+            "web": "1:1043744812252:web:e65049e5254af23542d819",
+            "windows": "1:1043744812252:web:44647708d312114442d819"
+          }
+        }
+      }
+    }
+  },
+  "functions": {
+    "source": "functions"
+  }
+}
