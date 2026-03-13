@@ -2,21 +2,24 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../theme/theme_provider.dart';
+import '../theme/app_theme.dart';
 
-class AdminProfilePage extends StatefulWidget {
+class AdminProfilePage extends ConsumerStatefulWidget {
   const AdminProfilePage({super.key});
 
   @override
-  State<AdminProfilePage> createState() => _AdminProfilePageState();
+  ConsumerState<AdminProfilePage> createState() => _AdminProfilePageState();
 }
 
-class _AdminProfilePageState extends State<AdminProfilePage> {
+class _AdminProfilePageState extends ConsumerState<AdminProfilePage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
@@ -53,7 +56,7 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
       if (!mounted) return;
       setState(() {
         _nameController.text = data['name'] ?? '';
-        _imageUrl = data['imageUrl'];
+        _imageUrl = data['photoUrl'] ?? data['imageUrl'];
       });
     }
   }
@@ -153,8 +156,8 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).primaryColor;
+    final isDark = ref.watch(themeProvider) == ThemeMode.dark;
+    final primary = isDark ? AppTheme.racingRed : AppTheme.blueprintBlue;
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF4F6FA),
@@ -170,29 +173,41 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
           ),
         ),
         centerTitle: true,
+        actions: [
+          // Dark Mode Toggle
+          IconButton(
+            icon: Icon(
+              isDark ? Icons.light_mode : Icons.dark_mode,
+              color: primary,
+            ),
+            onPressed: () {
+              ref.read(themeProvider.notifier).toggle();
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            _buildProfileCard(primary),
+            _buildProfileCard(primary, isDark),
             const SizedBox(height: 24),
-            _buildProfileForm(primary),
+            _buildProfileForm(primary, isDark),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildProfileCard(Color primary) {
+  Widget _buildProfileCard(Color primary, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppTheme.carbonGrey : Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: primary.withValues(alpha: 25), // fixed
+            color: primary.withValues(alpha: 0.25),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -205,21 +220,13 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
             children: [
               CircleAvatar(
                 radius: 65,
-                backgroundColor: primary.withValues(alpha: 102),
-                child: ClipOval(
-                  child: _imageUrl != null && _imageUrl!.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: _imageUrl!,
-                          width: 130,
-                          height: 130,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) =>
-                              const CircularProgressIndicator(),
-                          errorWidget: (context, url, error) =>
-                              const Icon(Icons.person, size: 60),
-                        )
-                      : Icon(Icons.person, size: 60, color: primary),
-                ),
+                backgroundColor: primary.withValues(alpha: 0.2),
+                backgroundImage: _imageUrl != null && _imageUrl!.isNotEmpty
+                    ? CachedNetworkImageProvider(_imageUrl!)
+                    : null,
+                child: (_imageUrl == null || _imageUrl!.isEmpty)
+                    ? Icon(Icons.person, size: 60, color: primary)
+                    : null,
               ),
               if (_isUploading)
                 const Positioned.fill(
@@ -240,7 +247,7 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: primary.withValues(alpha: 102),
+                          color: primary.withValues(alpha: 0.4),
                           blurRadius: 10,
                         ),
                       ],
@@ -257,27 +264,28 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
             style: GoogleFonts.poppins(
               fontSize: 20,
               fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white : Colors.black,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             _currentEmail ?? "",
-            style: const TextStyle(color: Colors.grey),
+            style: TextStyle(color: isDark ? Colors.white54 : Colors.grey),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildProfileForm(Color primary) {
+  Widget _buildProfileForm(Color primary, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppTheme.carbonGrey : Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 13), // small shadow
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 20,
           ),
         ],
@@ -288,7 +296,11 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
           children: [
             TextFormField(
               controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Full Name'),
+              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+              decoration: InputDecoration(
+                labelText: 'Full Name',
+                labelStyle: TextStyle(color: isDark ? Colors.white54 : Colors.grey),
+              ),
               validator: (value) =>
                   value == null || value.isEmpty ? 'Enter name' : null,
             ),
@@ -299,6 +311,7 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
                 onPressed: _saveProfile,
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
+                  backgroundColor: primary,
                 ),
                 child: _isLoading
                     ? const CircularProgressIndicator(color: Colors.white)

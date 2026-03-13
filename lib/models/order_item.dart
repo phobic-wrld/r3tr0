@@ -15,11 +15,11 @@ class OrderItem {
 
   factory OrderItem.fromMap(Map<String, dynamic> map) {
     return OrderItem(
-      productId: map['productId'],
-      name: map['name'],
-      quantity: map['quantity'],
-      price: (map['price'] as num).toDouble(),
-      imageUrl: map['imageUrl'],
+      productId: map['productId'] ?? '',
+      name: map['name'] ?? '',
+      quantity: (map['quantity'] ?? 1),
+      price: (map['price'] ?? 0).toDouble(),
+      imageUrl: map['imageUrl'] ?? '',
     );
   }
 

@@ -21,15 +21,24 @@ class Order {
   factory Order.fromDocument(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
 
+    // Handle null values with defaults
+    final itemsData = data['items'];
+    List<OrderItem> items = [];
+    if (itemsData != null && itemsData is List) {
+      items = itemsData
+          .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+
     return Order(
       id: doc.id,
-      userId: data['userId'],
-      items: (data['items'] as List)
-          .map((e) => OrderItem.fromMap(e))
-          .toList(),
-      totalPrice: (data['totalPrice'] as num).toDouble(),
-      status: data['status'],
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      userId: data['userId'] ?? '',
+      items: items,
+      totalPrice: (data['totalPrice'] ?? data['totalAmount'] ?? 0).toDouble(),
+      status: data['status'] ?? 'pending',
+      createdAt: data['createdAt'] != null
+          ? (data['createdAt'] as Timestamp).toDate()
+          : DateTime.now(),
     );
   }
 

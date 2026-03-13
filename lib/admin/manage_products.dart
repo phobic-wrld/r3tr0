@@ -165,7 +165,7 @@ class _ManageProductsPageState extends State<ManageProductsPage> {
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   final newProduct = Product(
                     id: product?.id ?? '',
                     name: nameController.text.trim(),
@@ -173,16 +173,19 @@ class _ManageProductsPageState extends State<ManageProductsPage> {
                     price: double.tryParse(priceController.text) ?? 0,
                     stock: int.tryParse(stockController.text) ?? 0,
                     imageUrl: imageController.text.trim(),
-                    isExclusive: isExclusive, // 🔥 REQUIRED FIX
+                    isExclusive: isExclusive,
                   );
 
                   if (product == null) {
-                    _service.addProduct(newProduct);
+                    // Add product and get the generated ID
+                    await _service.addProduct(newProduct);
                   } else {
-                    _service.updateProduct(newProduct);
+                    await _service.updateProduct(newProduct);
                   }
 
-                  Navigator.pop(context);
+                  if (mounted) {
+                    Navigator.pop(context);
+                  }
                 },
                 child: const Text('Save'),
               ),

@@ -6,13 +6,14 @@ const axios = require('axios');
 // MPESA CONFIG (your real credentials)
 // ────────────────────────────────────────────────
 const MPESA_ENV = "sandbox"; // change to "production" when ready
-const MPESA_CONSUMER_KEY    = "9D0ItoywgAVmZ6bJ7YQoCoO8Ix9WGuwYilFJUN753zGIBRmu";
+const MPESA_CONSUMER_KEY = "9D0ItoywgAVmZ6bJ7YQoCoO8Ix9WGuwYilFJUN753zGIBRmu";
 const MPESA_CONSUMER_SECRET = "vSCYBmaPG8JLHpIUAt0QmG2qoLSxj2nuq3Rp1vdZRhbBOdjAT3zb31pVV8yZhlyU";
-const MPESA_SHORTCODE       = "174379"; // sandbox default / your shortcode
-const MPESA_PASSKEY         = "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919";
+const MPESA_SHORTCODE = "174379"; // sandbox default / your shortcode
+const MPESA_PASSKEY = "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919";
 
 // IMPORTANT: Update this every time ngrok restarts (or use static domain)
-const MPESA_CALLBACK_URL = "https://077c-41-139-172-215.ngrok-free.app/api/payments/callback";
+// Use environment variable if available, otherwise use default
+const MPESA_CALLBACK_URL = process.env.MPESA_CALLBACK_URL || "https://9ec0-41-139-172-215.ngrok-free.app/api/payments/callback";
 
 const BASE_URL = MPESA_ENV === "production"
   ? "https://api.safaricom.co.ke"
@@ -114,6 +115,11 @@ async function stkPush({ amount, phone, accountReference, transactionDesc }) {
     return data;
   } catch (error) {
     console.error('STK Push failed:', error.response?.data || error.message);
+    // Log more details for debugging
+    if (error.response) {
+      console.error('Response status:', error.response.status);
+      console.error('Response data:', error.response.data);
+    }
     throw error;
   }
 }

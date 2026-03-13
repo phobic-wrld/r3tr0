@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_provider.dart';
 
 import 'auth/login_page.dart';
 import 'auth/signup_page.dart';
@@ -17,27 +18,25 @@ import 'services/auth_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(
-    const ProviderScope(
-      child: RetroApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: RetroApp()));
 }
 
-class RetroApp extends StatelessWidget {
+class RetroApp extends ConsumerWidget {
   const RetroApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeProvider);
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Retro Motorsports',
-      theme: AppTheme.darkRetroTheme,
-      home: const AuthWrapper(), // 👈 ONLY entry point
+      theme: AppTheme.lightRetroTheme,
+      darkTheme: AppTheme.darkRetroTheme,
+      themeMode: themeMode,
+      home: const AuthWrapper(),
       routes: {
         '/login': (_) => const LoginPage(),
         '/signup': (_) => const SignupPage(),
@@ -81,9 +80,7 @@ class AuthWrapper extends StatelessWidget {
 
             final role = roleSnapshot.data ?? 'user';
 
-            return role == 'admin'
-                ? const AdminLayout()
-                : const MainLayout();
+            return role == 'admin' ? const AdminLayout() : const MainLayout();
           },
         );
       },

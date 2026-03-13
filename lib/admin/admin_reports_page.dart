@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 
 class AdminReportsPage extends StatefulWidget {
   const AdminReportsPage({super.key});
@@ -30,12 +33,18 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
           .get();
       final orders = ordersSnapshot.docs;
 
-      // Calculate total sales from orders
+      // Calculate total sales from orders - use totalPrice (server creates this)
       int totalSales = 0;
       for (var order in orders) {
         final data = order.data();
-        final total = data['total'] ?? 0;
-        totalSales += (total is int) ? total : 0;
+        // Support both totalPrice and totalAmount for backward compatibility
+        final total =
+            data['totalPrice'] ?? data['totalAmount'] ?? data['total'] ?? 0;
+        totalSales += (total is int)
+            ? total
+            : (total is double)
+            ? total.toInt()
+            : 0;
       }
 
       // Get total products
@@ -68,6 +77,138 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     }
   }
 
+  Future<void> _generatePdfReport() async {
+    final pdf = pw.Document();
+
+    // Get orders for the report
+    final ordersSnapshot = await FirebaseFirestore.instance
+        .collection('orders')
+        .orderBy('createdAt', descending: true)
+        .limit(20)
+        .get();
+
+    final orders = ordersSnapshot.docs;
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              // Header
+              pw.Center(
+                child: pw.Text(
+                  'RETRO MOTORSPORTS',
+                  style: pw.TextStyle(
+                    fontSize: 24,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+              pw.SizedBox(height: 4),
+              pw.Center(
+                child: pw.Text(
+                  'SALES REPORT',
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+              pw.SizedBox(height: 4),
+              pw.Center(
+                child: pw.Text(
+                  'Generated: ${DateTime.now().toString().split('.')[0]}',
+                  style: const pw.TextStyle(fontSize: 10),
+                ),
+              ),
+              pw.Divider(),
+              pw.SizedBox(height: 16),
+
+              // Summary Stats
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
+                children: [
+                  _buildPdfStatBox(
+                    'Total Sales',
+                    'KES ${_totalSales.toString()}',
+                  ),
+                  _buildPdfStatBox('Total Orders', _totalOrders.toString()),
+                  _buildPdfStatBox('Products', _totalProducts.toString()),
+                  _buildPdfStatBox('Users', _totalUsers.toString()),
+                ],
+              ),
+              pw.SizedBox(height: 24),
+
+              // Orders Table
+              pw.Text(
+                'Recent Orders',
+                style: pw.TextStyle(
+                  fontSize: 16,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              pw.SizedBox(height: 8),
+
+              pw.TableHelper.fromTextArray(
+                headers: ['Order ID', 'Total', 'Status', 'Date'],
+                data: orders.map((order) {
+                  final data = order.data();
+                  final date = data['createdAt'] != null
+                      ? (data['createdAt'] as Timestamp)
+                            .toDate()
+                            .toString()
+                            .split('.')[0]
+                      : 'N/A';
+                  // Use totalPrice (server creates this field)
+                  final total =
+                      data['totalPrice'] ??
+                      data['totalAmount'] ??
+                      data['total'] ??
+                      0;
+                  return [
+                    order.id.substring(0, 8),
+                    'KES $total',
+                    data['status'] ?? 'pending',
+                    date,
+                  ];
+                }).toList(),
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                cellAlignment: pw.Alignment.center,
+                cellPadding: const pw.EdgeInsets.all(4),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    // Show print dialog
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdf.save(),
+    );
+  }
+
+  pw.Widget _buildPdfStatBox(String title, String value) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(8),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey),
+        borderRadius: pw.BorderRadius.circular(4),
+      ),
+      child: pw.Column(
+        children: [
+          pw.Text(
+            value,
+            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.Text(title, style: const pw.TextStyle(fontSize: 10)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -84,6 +225,11 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
         centerTitle: true,
         iconTheme: IconThemeData(color: primary),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.picture_as_pdf),
+            tooltip: 'Download PDF Report',
+            onPressed: _generatePdfReport,
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
@@ -247,7 +393,6 @@ class _RecentOrdersSection extends StatelessWidget {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('orders')
-          .orderBy('createdAt', descending: true)
           .limit(5)
           .snapshots(),
       builder: (context, snapshot) {
@@ -297,6 +442,9 @@ class _RecentOrdersSection extends StatelessWidget {
                 case 'delivered':
                   statusColor = Colors.green;
                   break;
+                case 'paid':
+                  statusColor = Colors.green;
+                  break;
                 case 'shipped':
                   statusColor = Colors.blue;
                   break;
@@ -317,7 +465,8 @@ class _RecentOrdersSection extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  'KES ${order['total'] ?? 0}',
+                  // Use totalPrice (server creates this field)
+                  'KES ${order['totalPrice'] ?? order['totalAmount'] ?? order['total'] ?? 0}',
                   style: GoogleFonts.shareTechMono(
                     fontSize: 11,
                     color: isDark ? Colors.white54 : Colors.black54,
@@ -361,7 +510,6 @@ class _TopProductsSection extends StatelessWidget {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('products')
-          .orderBy('stock', descending: true)
           .limit(5)
           .snapshots(),
       builder: (context, snapshot) {

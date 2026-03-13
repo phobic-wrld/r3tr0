@@ -29,21 +29,49 @@ const db = admin.firestore();
 // ---------------------
 // Middleware
 // ---------------------
-app.use(cors({ origin: true, methods: ['GET', 'POST', 'OPTIONS'] })); // Handle CORS
-app.use(bodyParser.json());
+// Comprehensive CORS configuration
+app.use(cors({
+  origin: true, // Allow all origins (including ngrok and localhost)
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+}));
 
-// Handle preflight OPTIONS requests for Flutter web
-//app.options('*', cors({ origin: true, methods: ['GET', 'POST', 'OPTIONS'] }));
+// Handle preflight OPTIONS requests - using middleware approach
+app.use((req, res, next) => {
+  if (req.method === 'OPTIONS') {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    return res.status(204).send();
+  }
+  next();
+});
+
+app.use(bodyParser.json());
 
 // ---------------------
 // Payment Endpoint
 // ---------------------
 app.post('/api/payments/stkpush', async (req, res) => {
-  const { phone, amount, orderId, products } = req.body;
+  const { phone, amount, orderId, products, userId } = req.body;
+
+  console.log('Payment request received:', { phone, amount, orderId, products, userId });
 
   if (!phone || !amount || !orderId) {
     return res.status(400).json({ success: false, error: 'Missing required fields' });
   }
+
+  // Ensure products is an array - handle edge cases
+  let productsArray = [];
+  if (Array.isArray(products)) {
+    productsArray = products;
+  } else if (products && typeof products === 'object') {
+    // If products is an object (not array), convert to array or use empty
+    console.warn('Products is not an array, using empty array:', products);
+    productsArray = [];
+  }
+  // If products is null/undefined, use empty array (already handled by default)
 
   try {
     // Initiate M-Pesa STK Push
@@ -56,11 +84,11 @@ app.post('/api/payments/stkpush', async (req, res) => {
 
     // Get the CheckoutRequestID from M-Pesa response
     const checkoutRequestId = mpesaResponse?.CheckoutRequestID;
-    
+
     if (!checkoutRequestId) {
-      return res.status(500).json({ 
-        success: false, 
-        error: 'Failed to get CheckoutRequestID from M-Pesa' 
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to get CheckoutRequestID from M-Pesa'
       });
     }
 
@@ -69,10 +97,24 @@ app.post('/api/payments/stkpush', async (req, res) => {
     await db.collection('orders').doc(checkoutRequestId).set({
       orderId: orderId,  // Store the original orderId as a field
       checkoutRequestId: checkoutRequestId,  // Store the CheckoutRequestID
-      products: products || [],
+      userId: userId || '',  // Add userId for Order model compatibility
+      // Save products in 'items' format for compatibility with OrderItem model
+      // Must use 'productId' instead of 'id' for OrderItem.fromMap()
+      items: productsArray.map((p) => ({
+        productId: p['id'] ?? p['productId'] ?? '',
+        name: p['name'] ?? '',
+        price: p['price'] ?? 0,
+        quantity: p['quantity'] ?? 1,
+        imageUrl: p['imageUrl'] ?? '',
+      })),
+      // Also keep products for reference
+      products: productsArray,
       totalPrice: amount,
+      totalAmount: amount, // Add for backward compatibility
       phone,
       status: 'pending',
+      // Use createdAt for compatibility with Flutter Order model
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
     });
 

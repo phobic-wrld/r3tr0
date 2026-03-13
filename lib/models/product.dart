@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class Product {
   final String id;
   final String name;
@@ -7,6 +9,7 @@ class Product {
   final String imageUrl;
   final bool isExclusive;
   final bool isLocked;
+  final DateTime? createdAt;
 
   Product({
     required this.id,
@@ -17,6 +20,7 @@ class Product {
     required this.imageUrl,
     this.isExclusive = false,
     this.isLocked = false,
+    this.createdAt,
   });
 
   /// Create a Product from Firestore map
@@ -30,6 +34,9 @@ class Product {
       imageUrl: map['imageUrl'] as String? ?? '',
       isExclusive: map['isExclusive'] as bool? ?? false,
       isLocked: map['isLocked'] as bool? ?? false,
+      createdAt: map['createdAt'] != null 
+          ? (map['createdAt'] as Timestamp).toDate() 
+          : null,
     );
   }
 
@@ -43,6 +50,7 @@ class Product {
       'imageUrl': imageUrl,
       'isExclusive': isExclusive,
       'isLocked': isLocked,
+      'createdAt': createdAt ?? FieldValue.serverTimestamp(),
     };
   }
 }

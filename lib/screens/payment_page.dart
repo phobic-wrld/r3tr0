@@ -4,8 +4,16 @@ import '../services/paymentservice.dart';
 class PaymentPage extends StatefulWidget {
   final double amount;
   final String orderId;
+  final List<Map<String, dynamic>> products;
+  final String? userId;
 
-  const PaymentPage({super.key, required this.amount, required this.orderId});
+  const PaymentPage({
+    super.key, 
+    required this.amount, 
+    required this.orderId,
+    required this.products,
+    this.userId,
+  });
 
   @override
   State<PaymentPage> createState() => _PaymentPageState();
@@ -25,6 +33,8 @@ class _PaymentPageState extends State<PaymentPage> {
       phone: phoneController.text,
       amount: widget.amount,
       orderId: widget.orderId,
+      products: widget.products,
+      userId: widget.userId,
     );
 
     if (!mounted) return;

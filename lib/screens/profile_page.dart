@@ -4,19 +4,22 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../theme/theme_provider.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
 
-class ProfilePage extends StatefulWidget {
+class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
 
   @override
-  State<ProfilePage> createState() => _ProfilePageState();
+  ConsumerState<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _ProfilePageState extends ConsumerState<ProfilePage> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
 
@@ -85,24 +88,57 @@ class _ProfilePageState extends State<ProfilePage> {
     }, SetOptions(merge: true));
 
     if (mounted) {
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Profile updated')));
+      setState(() {
+        _saving = false;
+        _imageUrl = photoUrl;
+        _imageFile = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile updated successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ref.watch(themeProvider) == ThemeMode.dark;
+    final accentColor = isDark ? AppTheme.racingRed : AppTheme.blueprintBlue;
+    
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        backgroundColor: isDark ? Colors.black : Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          title: Text('PROFILE', style: GoogleFonts.russoOne(letterSpacing: 2)),
+          actions: [
+            IconButton(
+              icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode, color: accentColor),
+              onPressed: () => ref.read(themeProvider.notifier).toggle(),
+            ),
+          ],
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
 
     return Scaffold(
-      drawer: const AppDrawer(),
+      backgroundColor: isDark ? Colors.black : Colors.white,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         title: Text('PROFILE', style: GoogleFonts.russoOne(letterSpacing: 2)),
+        actions: [
+          IconButton(
+            icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode, color: accentColor),
+            onPressed: () => ref.read(themeProvider.notifier).toggle(),
+          ),
+        ],
       ),
+      drawer: const AppDrawer(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -111,13 +147,14 @@ class _ProfilePageState extends State<ProfilePage> {
               onTap: _pickImage,
               child: CircleAvatar(
                 radius: 70,
+                backgroundColor: Colors.grey[300],
                 backgroundImage: _imageFile != null
                     ? FileImage(_imageFile!)
-                    : (_imageUrl != null
-                          ? NetworkImage(_imageUrl!) as ImageProvider
-                          : null),
-                child: _imageFile == null && _imageUrl == null
-                    ? const Icon(Icons.person, size: 60)
+                    : (_imageUrl != null && _imageUrl!.isNotEmpty
+                        ? NetworkImage(_imageUrl!)
+                        : null),
+                child: _imageFile == null && (_imageUrl == null || _imageUrl!.isEmpty)
+                    ? const Icon(Icons.person, size: 60, color: Colors.grey)
                     : null,
               ),
             ),
@@ -125,14 +162,22 @@ class _ProfilePageState extends State<ProfilePage> {
 
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Full Name'),
+              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+              decoration: InputDecoration(
+                labelText: 'Full Name',
+                labelStyle: TextStyle(color: isDark ? Colors.white54 : Colors.black54),
+              ),
             ),
             const SizedBox(height: 20),
 
             TextField(
               controller: _emailController,
-              enabled: false, // email from auth
-              decoration: const InputDecoration(labelText: 'Email'),
+              enabled: false,
+              style: TextStyle(color: isDark ? Colors.white : Colors.black),
+              decoration: InputDecoration(
+                labelText: 'Email',
+                labelStyle: TextStyle(color: isDark ? Colors.white54 : Colors.black54),
+              ),
             ),
             const SizedBox(height: 40),
 
@@ -140,6 +185,9 @@ class _ProfilePageState extends State<ProfilePage> {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: _saving ? null : _saveProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: accentColor,
+                ),
                 child: _saving
                     ? const CircularProgressIndicator()
                     : const Text('SAVE CHANGES'),

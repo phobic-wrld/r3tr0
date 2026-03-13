@@ -20,14 +20,38 @@ class ProductService {
         );
   }
 
-  // Add product
-  Future<void> addProduct(Product product) async {
-    await _productsRef.add(product.toMap());
+  // Add product - returns the document ID
+  Future<String> addProduct(Product product) async {
+    // Create a new document reference with auto-generated ID
+    DocumentReference docRef = _productsRef.doc();
+    
+    // Set the product data with the document ID
+    await docRef.set({
+      'id': docRef.id,
+      'name': product.name,
+      'description': product.description,
+      'price': product.price,
+      'stock': product.stock,
+      'imageUrl': product.imageUrl,
+      'isExclusive': product.isExclusive,
+      'isLocked': product.isLocked,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    
+    return docRef.id;
   }
 
   // Update product
   Future<void> updateProduct(Product product) async {
-    await _productsRef.doc(product.id).update(product.toMap());
+    await _productsRef.doc(product.id).update({
+      'name': product.name,
+      'description': product.description,
+      'price': product.price,
+      'stock': product.stock,
+      'imageUrl': product.imageUrl,
+      'isExclusive': product.isExclusive,
+      'isLocked': product.isLocked,
+    });
   }
 
   // Delete product

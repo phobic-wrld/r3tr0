@@ -11,15 +11,21 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = ref.watch(themeProvider) == ThemeMode.dark;
-    final accentColor =
-        isDark ? AppTheme.racingRed : AppTheme.blueprintBlue;
+    final accentColor = isDark ? AppTheme.racingRed : AppTheme.blueprintBlue;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'SETTINGS',
-          style: GoogleFonts.russoOne(letterSpacing: 2),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              Navigator.of(context).pushReplacementNamed('/main');
+            }
+          },
         ),
+        title: Text('SETTINGS', style: GoogleFonts.russoOne(letterSpacing: 2)),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -36,9 +42,7 @@ class SettingsPage extends ConsumerWidget {
             decoration: BoxDecoration(
               color: isDark ? AppTheme.carbonGrey : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: accentColor.withValues(alpha: 0.3),
-              ),
+              border: Border.all(color: accentColor.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -60,8 +64,7 @@ class SettingsPage extends ConsumerWidget {
                       Text(
                         isDark ? 'Street Mode' : 'Garage Mode',
                         style: GoogleFonts.shareTechMono(
-                          color:
-                              isDark ? Colors.white54 : Colors.black45,
+                          color: isDark ? Colors.white54 : Colors.black45,
                           fontSize: 12,
                         ),
                       ),
@@ -74,8 +77,7 @@ class SettingsPage extends ConsumerWidget {
                     ref.read(themeProvider.notifier).toggle();
                   },
                   activeThumbColor: accentColor,
-                  activeTrackColor:
-                      accentColor.withValues(alpha: 0.4),
+                  activeTrackColor: accentColor.withValues(alpha: 0.4),
                 ),
               ],
             ),
@@ -92,9 +94,7 @@ class SettingsPage extends ConsumerWidget {
             decoration: BoxDecoration(
               color: isDark ? AppTheme.carbonGrey : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: accentColor.withValues(alpha: 0.3),
-              ),
+              border: Border.all(color: accentColor.withValues(alpha: 0.3)),
             ),
             child: ListTile(
               leading: Icon(Icons.logout, color: accentColor),
@@ -106,55 +106,16 @@ class SettingsPage extends ConsumerWidget {
               ),
               trailing: Icon(
                 Icons.arrow_forward_ios,
-                color:
-                    isDark ? Colors.white38 : Colors.black26,
+                color: isDark ? Colors.white38 : Colors.black26,
                 size: 16,
               ),
               onTap: () async {
                 await FirebaseAuth.instance.signOut();
-              },
-            ),
-          ),
-
-          const SizedBox(height: 32),
-
-          // =========================
-          // PAYMENTS
-          // =========================
-          _buildSectionTitle('PAYMENTS', accentColor),
-          const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(
-              color: isDark ? AppTheme.carbonGrey : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: accentColor.withValues(alpha: 0.3),
-              ),
-            ),
-            child: ListTile(
-              leading: Icon(Icons.payment, color: accentColor),
-              title: Text(
-                'Payment Methods',
-                style: GoogleFonts.shareTechMono(
-                  color: isDark ? Colors.white : Colors.black,
-                ),
-              ),
-              subtitle: Text(
-                'Manage your payment options',
-                style: GoogleFonts.shareTechMono(
-                  color:
-                      isDark ? Colors.white54 : Colors.black45,
-                  fontSize: 12,
-                ),
-              ),
-              trailing: Icon(
-                Icons.arrow_forward_ios,
-                color:
-                    isDark ? Colors.white38 : Colors.black26,
-                size: 16,
-              ),
-              onTap: () {
-                Navigator.pushNamed(context, '/payment');
+                if (context.mounted) {
+                  Navigator.of(
+                    context,
+                  ).pushNamedAndRemoveUntil('/login', (route) => false);
+                }
               },
             ),
           ),
@@ -170,23 +131,21 @@ class SettingsPage extends ConsumerWidget {
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () {
-                Navigator.of(context)
-                    .popUntil((route) => route.isFirst);
+                Navigator.of(
+                  context,
+                ).pushNamedAndRemoveUntil('/main', (route) => false);
               },
               icon: const Icon(Icons.home),
               label: Text(
                 'BACK TO HOME',
-                style:
-                    GoogleFonts.russoOne(letterSpacing: 2),
+                style: GoogleFonts.russoOne(letterSpacing: 2),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: accentColor,
                 foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
             ),
@@ -196,8 +155,7 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildSectionTitle(
-      String title, Color accentColor) {
+  Widget _buildSectionTitle(String title, Color accentColor) {
     return Text(
       title,
       style: GoogleFonts.russoOne(

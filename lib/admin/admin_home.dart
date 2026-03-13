@@ -73,7 +73,7 @@ class AdminHome extends StatelessWidget {
           stream: FirebaseFirestore.instance.collection('products').snapshots(),
           builder: (context, productSnapshot) {
             return StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance.collection('messages').snapshots(),
+              stream: FirebaseFirestore.instance.collection('support_tickets').snapshots(),
               builder: (context, messageSnapshot) {
                 if (!orderSnapshot.hasData ||
                     !productSnapshot.hasData ||
@@ -87,14 +87,16 @@ class AdminHome extends StatelessWidget {
                 for (var doc in orderSnapshot.data!.docs) {
                   final data = doc.data() as Map<String, dynamic>;
                   final status = data['status'] ?? '';
-                  final amount =
-                      (data['totalAmount'] ?? 0).toDouble();
+                  // Server creates totalPrice, not totalAmount
+                  final amount = (data['totalPrice'] ?? data['totalAmount'] ?? 0).toDouble();
 
-                  if (status == "delivered") {
+                  // Count as completed sales when status is 'paid' or 'delivered'
+                  if (status == "paid" || status == "delivered") {
                     totalSales += amount;
                   }
 
-                  if (status != "delivered") {
+                  // Count as active orders when status is 'pending' or 'paid' (not delivered/failed)
+                  if (status == "pending" || status == "paid") {
                     activeOrders++;
                   }
                 }

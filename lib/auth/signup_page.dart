@@ -1,156 +1,3 @@
-// import 'package:flutter/material.dart';
-// import '../services/auth_service.dart';
-// import '../widgets/google_button.dart';
-
-// class SignupPage extends StatefulWidget {
-//   const SignupPage({super.key});
-
-//   @override
-//   State<SignupPage> createState() => _SignupPageState();
-// }
-
-// class _SignupPageState extends State<SignupPage> {
-//   final _nameController = TextEditingController();
-//   final _emailController = TextEditingController();
-//   final _passwordController = TextEditingController();
-//   final _confirmController = TextEditingController();
-//   final _auth = AuthService();
-
-//   bool _loading = false;
-
-//   @override
-//   void dispose() {
-//     _nameController.dispose();
-//     _emailController.dispose();
-//     _passwordController.dispose();
-//     _confirmController.dispose();
-//     super.dispose();
-//   }
-
-//   Future<void> _signup() async {
-//     if (_loading) return;
-
-//     if (_passwordController.text != _confirmController.text) {
-//       ScaffoldMessenger.of(context).showSnackBar(
-//         const SnackBar(content: Text('Passwords do not match')),
-//       );
-//       return;
-//     }
-
-//     setState(() => _loading = true);
-
-//     try {
-//       final user = await _auth.signUp(
-//         name: _nameController.text.trim(),
-//         email: _emailController.text.trim(),
-//         password: _passwordController.text.trim(),
-//         role: 'user', // 👈 default users only
-//       );
-
-//       if (!mounted || user == null) return;
-
-//       // 🔐 IMPORTANT: Sign out after signup
-//       await _auth.signOut();
-
-//       if (!mounted) return;
-
-//       ScaffoldMessenger.of(context).showSnackBar(
-//         const SnackBar(
-//           content: Text('Account created! Please log in.'),
-//         ),
-//       );
-
-//       Navigator.pushReplacementNamed(context, '/login');
-//     } catch (e) {
-//       ScaffoldMessenger.of(context).showSnackBar(
-//         SnackBar(content: Text(e.toString())),
-//       );
-//     } finally {
-//       if (mounted) setState(() => _loading = false);
-//     }
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: AppBar(title: const Text('Create Account')),
-//       body: SingleChildScrollView(
-//         padding: const EdgeInsets.all(24),
-//         child: Column(
-//           children: [
-//             TextField(
-//               controller: _nameController,
-//               decoration: const InputDecoration(
-//                 labelText: 'Full Name',
-//                 border: OutlineInputBorder(),
-//               ),
-//             ),
-//             const SizedBox(height: 12),
-
-//             TextField(
-//               controller: _emailController,
-//               keyboardType: TextInputType.emailAddress,
-//               decoration: const InputDecoration(
-//                 labelText: 'Email',
-//                 border: OutlineInputBorder(),
-//               ),
-//             ),
-//             const SizedBox(height: 12),
-
-//             TextField(
-//               controller: _passwordController,
-//               obscureText: true,
-//               decoration: const InputDecoration(
-//                 labelText: 'Password',
-//                 border: OutlineInputBorder(),
-//               ),
-//             ),
-//             const SizedBox(height: 12),
-
-//             TextField(
-//               controller: _confirmController,
-//               obscureText: true,
-//               decoration: const InputDecoration(
-//                 labelText: 'Confirm Password',
-//                 border: OutlineInputBorder(),
-//               ),
-//             ),
-//             const SizedBox(height: 20),
-
-//             SizedBox(
-//               width: double.infinity,
-//               height: 50,
-//               child: ElevatedButton(
-//                 onPressed: _loading ? null : _signup,
-//                 child: _loading
-//                     ? const CircularProgressIndicator(color: Colors.white)
-//                     : const Text('CREATE ACCOUNT'),
-//               ),
-//             ),
-
-//             const SizedBox(height: 16),
-
-//             GoogleButton(
-//               onPressed: _signup, // optional – same flow
-//             ),
-
-//             const SizedBox(height: 20),
-
-//             TextButton(
-//               onPressed: () => Navigator.pop(context),
-//               child: const Text(
-//                 'Already have an account? Login',
-//                 style: TextStyle(color: Color(0xFFE63946)),
-//               ),
-//             ),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-// }
-
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -292,6 +139,32 @@ class _SignupPageState extends State<SignupPage> {
     }
   }
 
+  // 🔵 Handle Google Sign Up
+  Future<void> _handleGoogleSignup() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+
+    try {
+      final user = await _auth.signInWithGoogle();
+
+      if (!mounted || user == null) return;
+
+      final role = await _auth.getUserRole(user.uid);
+      if (!mounted) return;
+
+      Navigator.pushReplacementNamed(
+        context,
+        role == 'admin' ? '/admin' : '/main',
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -368,7 +241,7 @@ class _SignupPageState extends State<SignupPage> {
             const SizedBox(height: 16),
 
             GoogleButton(
-              onPressed: _signup,
+              onPressed: _handleGoogleSignup,
             ),
 
             const SizedBox(height: 20),

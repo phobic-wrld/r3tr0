@@ -51,6 +51,31 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _handleGoogleLogin() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+
+    try {
+      final user = await _auth.signInWithGoogle();
+
+      if (!mounted || user == null) return;
+
+      final role = await _auth.getUserRole(user.uid);
+      if (!mounted) return;
+
+      Navigator.pushReplacementNamed(
+        context,
+        role == 'admin' ? '/admin' : '/main',
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _forgotPassword() async {
     if (_emailController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -131,7 +156,7 @@ class _LoginPageState extends State<LoginPage> {
 
               const SizedBox(height: 16),
 
-              GoogleButton(onPressed: _login),
+              GoogleButton(onPressed: _handleGoogleLogin),
 
               const SizedBox(height: 20),
 

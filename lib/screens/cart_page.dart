@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/product.dart';
 import '../services/product_service.dart';
 import 'payment_page.dart'; // Import PaymentPage
@@ -23,18 +24,47 @@ class _CartPageState extends State<CartPage> {
     return total;
   }
 
-  void _proceedToPayment(List<Product> products) {
+  void _proceedToPayment(List<Product> products) async {
     if (widget.cartItems.isEmpty) return;
+
+    // Get current user
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please login to place an order')),
+      );
+      return;
+    }
+
+    // Filter only products that are in cart
+    final cartProducts = products
+        .where((p) => widget.cartItems.containsKey(p.id))
+        .toList();
 
     final totalAmount = _calculateTotal(products);
     final orderId = "ORD${DateTime.now().millisecondsSinceEpoch}";
 
-    // Navigate to PaymentPage
+    // Create a list of cart items with product details for the order
+    final orderItems = cartProducts.map((product) {
+      return {
+        'id': product.id,
+        'name': product.name,
+        'price': product.price,
+        'quantity': widget.cartItems[product.id] ?? 1,
+        'imageUrl': product.imageUrl,
+      };
+    }).toList();
+
+    // Navigate to PaymentPage with products and userId
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            PaymentPage(amount: totalAmount, orderId: orderId),
+        builder: (context) => PaymentPage(
+          amount: totalAmount,
+          orderId: orderId,
+          products: orderItems,
+          userId: user.uid,
+        ),
       ),
     );
   }
